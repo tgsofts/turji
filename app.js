@@ -50,10 +50,10 @@ installBtn.addEventListener("click", async () => {
 });
 
 function refreshVoices() {
-  cachedVoices = window.speechSynthesis.getVoices() || [];
+  cachedVoices = window.speechSynthesis ? (window.speechSynthesis.getVoices() || []) : [];
 }
 refreshVoices();
-if ("onvoiceschanged" in window.speechSynthesis) {
+if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
 }
 
@@ -132,33 +132,72 @@ async function translateEnToHe(text) {
     } catch (_) {}
   }
 
-  const url = `https://translated.net{encodeURIComponent(clipped)}&langpair=en|he`;
-  const res = await fetch(url);
-  const data = await res.json();
-  return data.responseData?.translatedText || clipped;
+  const url =
+    "https://" +
+    "api.mymemory.translated.net" +
+    "/get?q=" +
+    encodeURIComponent(clipped) +
+    "&langpair=en|he";
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const translated = data?.responseData?.translatedText;
+    if (typeof translated === "string" && translated.trim()) {
+      return translated.trim();
+    }
+    return clipped;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 function speakHebrew(text) {
   return new Promise((resolve) => {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "he-IL";
-    utterance.rate = 1.0;
-
-    const heVoice = cachedVoices.find((v) => v.lang.toLowerCase().startsWith("he"));
-    if (heVoice) {
-      utterance.voice = heVoice;
+    if (!window.speechSynthesis) {
+      resolve();
+      return;
     }
 
-    utterance.onend = resolve;
-    utterance.onerror = resolve;
-    window.speechSynthesis.speak(utterance);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(safetyTimer);
+      resolve();
+    };
+
+    const safetyTimer = setTimeout(finish, Math.max(4000, text.length * 140));
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "he-IL";
+      utterance.rate = 1.0;
+
+      const heVoice = cachedVoices.find((v) => v.lang.toLowerCase().startsWith("he"));
+      if (heVoice) {
+        utterance.voice = heVoice;
+      }
+
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {
+      finish();
+    }
   });
 }
 
 if (recognition) {
   recognition.onresult = async (event) => {
-    const result = event.results[0];
+    const result = event.results[event.results.length - 1];
     const transcript = result?.[0]?.transcript?.trim();
     if (!transcript) return;
 
@@ -172,8 +211,9 @@ if (recognition) {
       heEl.textContent = translated;
       statusEl.textContent = "מקריא בעברית...";
       await speakHebrew(translated);
-    } catch (_) {
-      statusEl.textContent = "שגיאה בתרגום. בדוק חיבור אינטרנט.";
+    } catch (err) {
+      const reason = err?.name === "AbortError" ? "פג זמן ההמתנה" : (err?.message || "בדוק חיבור אינטרנט");
+      statusEl.textContent = `שגיאה בתרגום (${reason}).`;
     } finally {
       busy = false;
       if (active && autoRestartEl.checked) {
@@ -201,6 +241,8 @@ if (recognition) {
       clearTimeout(restartTimer);
       setListeningUI(false, "אין הרשאת מיקרופון ל-Chrome.");
       releaseWakeLock();
+    } else if (event.error !== "no-speech" && event.error !== "aborted") {
+      statusEl.textContent = `שגיאת זיהוי דיבור: ${event.error}`;
     }
   };
 }
@@ -210,7 +252,9 @@ toggleBtn.addEventListener("click", async () => {
   clearTimeout(restartTimer);
 
   if (!active) {
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setListeningUI(true, "מקשיב לאנגלית...");
     await requestWakeLock();
     try {
@@ -219,7 +263,9 @@ toggleBtn.addEventListener("click", async () => {
   } else {
     busy = false;
     setListeningUI(false, "נעצר");
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     try {
       recognition.abort();
     } catch (_) {}
