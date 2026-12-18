@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+  <title>מתרגם קולי לאנדרואיד</title>
+</head>
+<body>
+  <main>
+    <h1>מאנגלית לדיבור בעברית</h1>
+    <button id="toggleBtn" type="button">התחל האזנה</button>
+
+    <label class="mode-row">
+      <input type="checkbox" id="autoRestart" checked />
+      המשך האזנה אוטומטי אחרי כל משפט
+    </label>
+
+    <div id="status">מוכן</div>
+
+    <div class="card">
+      <div class="label">אנגלית שנקלטה:</div>
+      <p id="enText">—</p>
+    </div>
+
+    <div class="card">
+      <div class="label">תרגום והקראה בעברית:</div>
+      <p id="heText">—</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-actions">
+      <button id="installBtn" class="secondary-btn" type="button">הוסף למסך הבית</button>
+      <button id="shareBtn" class="secondary-btn" type="button">שלח לחבר</button>
+    </div>
+    <p id="installHint"></p>
+    <div class="credit">tgsofts - 0525914007 - tziongvili@gmail.com</div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
