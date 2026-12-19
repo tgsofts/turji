@@ -1,5 +1,5 @@
-const VOLUME_THRESHOLD = 12; // הורד ל-7 אם הטלוויזיה חלשה
-const SILENCE_DURATION = 850; // זמן המתנה בשקט לסיום משפט
+const VOLUME_THRESHOLD = 12; // הורד ל-7 אם הטלוויזיה רחוקה או חלשה
+const SILENCE_DURATION = 850; // מילישניות של שקט לסיום משפט
 const MAX_SPEECH_DURATION = 12000;
 
 export class RawAudioListener {

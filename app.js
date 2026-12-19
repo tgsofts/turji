@@ -6,7 +6,6 @@ const autoRestartEl = document.getElementById("autoRestart");
 const statusEl = document.getElementById("status");
 const enEl = document.getElementById("enText");
 const heEl = document.getElementById("heText");
-const apiKeyInput = document.getElementById("apiKeyInput");
 const volumeBar = document.getElementById("volumeBar");
 const shareBtn = document.getElementById("shareBtn");
 const installBtn = document.getElementById("installBtn");
@@ -41,11 +40,6 @@ installBtn.addEventListener("click", async () => {
   }
 });
 
-apiKeyInput.value = localStorage.getItem("groq_api_key") || "";
-apiKeyInput.addEventListener("input", () => {
-  localStorage.setItem("groq_api_key", apiKeyInput.value.trim());
-});
-
 const listener = new RawAudioListener({
   onVolume: (pct) => { volumeBar.style.width = pct + "%"; },
   onSpeechStart: () => { statusEl.textContent = "קולט דיבור..."; },
@@ -53,10 +47,10 @@ const listener = new RawAudioListener({
   onAudioReady: async (blob) => {
     listener.paused = true;
     volumeBar.style.width = "0%";
-    statusEl.textContent = "מתמלל (Whisper)...";
+    statusEl.textContent = "מתמלל...";
 
     try {
-      const text = await transcribeWithWhisper(blob, apiKeyInput.value.trim());
+      const text = await transcribeWithWhisper(blob);
       if (text && text !== "." && text.toLowerCase() !== "you") {
         enEl.textContent = text;
         statusEl.textContent = "מתרגם...";
@@ -70,7 +64,7 @@ const listener = new RawAudioListener({
     } finally {
       listener.paused = false;
       if (listener.active && autoRestartEl.checked) {
-        statusEl.textContent = "מקשיב לטלוויזיה/מחשב...";
+        statusEl.textContent = "מקשיב לאנגלית...";
       } else if (listener.active) {
         stopAll("מוכן למשפט הבא");
       }
@@ -89,13 +83,9 @@ async function stopAll(msg) {
 
 toggleBtn.addEventListener("click", async () => {
   if (!listener.active) {
-    if (!apiKeyInput.value.trim()) {
-      statusEl.textContent = "הזן קודם מפתח Groq API למעלה.";
-      return;
-    }
     toggleBtn.classList.add("listening");
     toggleBtn.textContent = "עצור האזנה";
-    statusEl.textContent = "מקשיב לטלוויזיה/מחשב...";
+    statusEl.textContent = "מקשיב לאנגלית...";
     if ("wakeLock" in navigator) {
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
     }

@@ -157,3 +157,19 @@ footer {
   background: #2563eb;
   transition: width 0.08s linear;
 }
+.meter-bg {
+  width: 100%;
+  max-width: 420px;
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  margin: 12px auto 0;
+  overflow: hidden;
+}
+
+#volumeBar {
+  width: 0%;
+  height: 100%;
+  background: #2563eb;
+  transition: width 0.08s linear;
+}

@@ -1,6 +1,9 @@
 let translator = null;
 let cachedVoices = [];
 
+const WORKER_HOST = ["soft-scene-522f", "tziongvili", "workers", "dev"].join(".");
+const WORKER_URL = `https://${WORKER_HOST}/`;
+
 function refreshVoices() {
   cachedVoices = window.speechSynthesis ? (window.speechSynthesis.getVoices() || []) : [];
 }
@@ -9,22 +12,21 @@ if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
 }
 
-export async function transcribeWithWhisper(audioBlob, apiKey) {
+export async function transcribeWithWhisper(audioBlob) {
   const formData = new FormData();
   formData.append("file", audioBlob, "speech.webm");
   formData.append("model", "whisper-large-v3-turbo");
   formData.append("language", "en");
   formData.append("response_format", "json");
 
-  const res = await fetch("https://groq.com", {
+  const res = await fetch(WORKER_URL, {
     method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}` },
     body: formData
   });
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `שגיאה ${res.status}`);
+    throw new Error(err?.error?.message || `שגיאת שרת ${res.status}`);
   }
   const data = await res.json();
   return (data.text || "").trim();
@@ -42,7 +44,8 @@ export async function translateEnToHe(text) {
     } catch (_) {}
   }
 
-  const url = `https://translated.net{encodeURIComponent(clipped)}&langpair=en|he`;
+  const translateHost = ["api", "mymemory", "translated", "net"].join(".");
+  const url = `https://${translateHost}/get?q=${encodeURIComponent(clipped)}&langpair=en|he`;
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
