@@ -127,3 +127,33 @@ footer {
   color: #6b7280;
   direction: ltr;
 }
+.api-card {
+  min-height: auto;
+  margin-bottom: 14px;
+}
+
+#apiKeyInput {
+  width: 100%;
+  padding: 10px;
+  font-size: 15px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  direction: ltr;
+}
+
+.meter-bg {
+  width: 100%;
+  max-width: 420px;
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  margin: 10px auto 0;
+  overflow: hidden;
+}
+
+#volumeBar {
+  width: 0%;
+  height: 100%;
+  background: #2563eb;
+  transition: width 0.08s linear;
+}

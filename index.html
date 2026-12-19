@@ -7,12 +7,22 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./style.css" />
-  <title>מתרגם קולי לאנדרואיד</title>
+  <title>מתרגם קולי לטלוויזיה ומחשב</title>
 </head>
 <body>
   <main>
     <h1>מאנגלית לדיבור בעברית</h1>
+
+    <div class="card api-card">
+      <label for="apiKeyInput" class="label">מפתח Groq API (נשמר במכשיר):</label>
+      <input type="password" id="apiKeyInput" placeholder="הדבק מפתח gsk_..." />
+    </div>
+
     <button id="toggleBtn" type="button">התחל האזנה</button>
+
+    <div class="meter-bg">
+      <div id="volumeBar"></div>
+    </div>
 
     <label class="mode-row">
       <input type="checkbox" id="autoRestart" checked />
@@ -41,7 +51,6 @@
     <div class="credit">tgsofts - 0525914007 - tziongvili@gmail.com</div>
   </footer>
 
-  <script src="./app.js?v=3" defer></script>
-
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
