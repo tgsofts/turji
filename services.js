@@ -16,8 +16,7 @@ export async function transcribeWithWhisper(audioBlob, apiKey) {
   formData.append("language", "en");
   formData.append("response_format", "json");
 
-  const endpoint = "https://api." + "https://groq.com";
-  const res = await fetch(endpoint, {
+  const res = await fetch("https://groq.com", {
     method: "POST",
     headers: { "Authorization": `Bearer ${apiKey}` },
     body: formData
@@ -43,8 +42,7 @@ export async function translateEnToHe(text) {
     } catch (_) {}
   }
 
-  const base = "https://api." + "mymemory.translated.net/get?q=";
-  const url = `${base}${encodeURIComponent(clipped)}&langpair=en|he`;
+  const url = `https://translated.net{encodeURIComponent(clipped)}&langpair=en|he`;
 
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
