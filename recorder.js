@@ -67,16 +67,12 @@ export class RawAudioListener {
   }
 
   loop() {
-if (!this.active) return;
+    if (!this.active) return;
 
     // מוודא שערוץ השמע של המיקרופון לא הוקפא אחרי ההקראה הראשונה
     if (this.ctx && this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
     }
-
-    const data = new Uint8Array(this.analyser.frequencyBinCount);
-
-    
 
     const data = new Uint8Array(this.analyser.frequencyBinCount);
     this.analyser.getByteFrequencyData(data);
