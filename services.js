@@ -74,7 +74,6 @@ export function speakHebrew(text) {
     }, Math.max(4000, text.length * 140));
 
     try {
-      // מבטל רק אם המנוע באמת תקוע באמצע הקראה קודמת
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
       }
@@ -106,41 +105,6 @@ export function speakHebrew(text) {
   });
 }
 
-    const timer = setTimeout(() => {
-      try { window.speechSynthesis.cancel(); } catch (_) {}
-      finish();
-    }, Math.max(4000, text.length * 140));
-
-    try {
-      // 1. ניקוי מלא של תור ההקראות הקודמות ואיפוס מצב השהיה
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "he-IL";
-      utterance.rate = 1.05;
-
-      const heVoice = cachedVoices.find((v) => v.lang.toLowerCase().startsWith("he"));
-      if (heVoice) utterance.voice = heVoice;
-
-      utterance.onend = finish;
-      utterance.onerror = finish;
-
-      window.speechSynthesis.speak(utterance);
-
-      // 2. מניעת "הירדמות" של מנוע הדיבור בכרום בזמן הקראה ארוכה
-      resumeInterval = setInterval(() => {
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-      }, 2500);
-
-    } catch (_) {
-      finish();
-    }
-  });
-}
-
 export function resetServices() {
   translator = null;
   refreshVoices();
@@ -151,4 +115,3 @@ export function resetServices() {
     } catch (_) {}
   }
 }
-
