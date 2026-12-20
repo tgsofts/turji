@@ -12,7 +12,7 @@ if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
 }
 
-export async function transcribeWithWhisper(audioBlob) {
+export async function transcribeWithWhisper(audioBlob, retryCount = 0) {
   const formData = new FormData();
   formData.append("file", audioBlob, "speech.webm");
   formData.append("model", "whisper-large-v3-turbo");
@@ -24,13 +24,34 @@ export async function transcribeWithWhisper(audioBlob) {
     body: formData
   });
 
+  // טיפול אוטומטי בעומס בקשות (429): המתנה וניסיון חוזר אחד
+  if (res.status === 429) {
+    if (retryCount < 1) {
+      const retryHeader = parseInt(res.headers.get("Retry-After"), 10);
+      const waitMs = !isNaN(retryHeader) && retryHeader > 0
+        ? Math.min(retryHeader * 1000, 12000)
+        : 5000;
+
+      const statusEl = document.getElementById("status");
+      if (statusEl) {
+        statusEl.textContent = `עומס בקשות, ממתין ${Math.round(waitMs / 1000)} שניות...`;
+      }
+
+      await new Promise((r) => setTimeout(r, waitMs));
+      return transcribeWithWhisper(audioBlob, retryCount + 1);
+    }
+    throw new Error("עומס בקשות זמני, ממשיך להאזין...");
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err?.error?.message || `שגיאת שרת ${res.status}`);
   }
+
   const data = await res.json();
   return (data.text || "").trim();
 }
+
 
 export async function translateEnToHe(text) {
   const clipped = text.slice(0, 450);

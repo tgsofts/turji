@@ -1,6 +1,9 @@
-const VOLUME_THRESHOLD = 12; // הורד ל-7 אם הטלוויזיה רחוקה או חלשה
-const SILENCE_DURATION = 850; // מילישניות של שקט לסיום משפט
-const MAX_SPEECH_DURATION = 12000;
+
+
+const VOLUME_THRESHOLD = 14;     // מסנן רעשי רקע חלשים של הטלוויזיה
+const SILENCE_DURATION = 1400;   // מחכה 1.4 שניות של שקט כדי לאחד משפטים שלמים
+const MAX_SPEECH_DURATION = 15000;
+
 
 export class RawAudioListener {
   constructor({ onVolume, onSpeechStart, onAudioReady, onError }) {
@@ -44,7 +47,7 @@ export class RawAudioListener {
       this.recorder.onstop = () => {
         const blob = new Blob(this.chunks, { type: this.recorder.mimeType || "audio/webm" });
         this.chunks = [];
-        if (this.active && blob.size >= 2000) this.onAudioReady(blob);
+        if (this.active && blob.size >= 6000) this.onAudioReady(blob);
       };
 
       this.active = true;
