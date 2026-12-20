@@ -1,6 +1,7 @@
-import { transcribeWithWhisper, translateEnToHe, speakHebrew } from "./services.js";
+import { transcribeWithWhisper, translateEnToHe, speakHebrew, resetServices } from "./services.js";
 import { RawAudioListener } from "./recorder.js";
 
+const resetBtn = document.getElementById("resetBtn");
 const toggleBtn = document.getElementById("toggleBtn");
 const autoRestartEl = document.getElementById("autoRestart");
 const statusEl = document.getElementById("status");
@@ -13,6 +14,8 @@ const installHint = document.getElementById("installHint");
 
 let wakeLock = null;
 let deferredInstallPrompt = null;
+let autoResetTimer = null;
+const AUTO_RESET_INTERVAL_MS = 10 * 60 * 1000; // איפוס שקט כל 10 דקות
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -72,13 +75,72 @@ const listener = new RawAudioListener({
   }
 });
 
+function startAutoResetTimer() {
+  stopAutoResetTimer();
+  autoResetTimer = setTimeout(async function checkAndReset() {
+    if (!listener.active) return;
+
+    // אם המערכת באמצע תמלול/הקראה או באמצע קליטת משפט - דוחה ב-2 שניות
+    if (listener.paused || listener.isSpeaking) {
+      autoResetTimer = setTimeout(checkAndReset, 2000);
+      return;
+    }
+
+    await performSystemReset(true);
+  }, AUTO_RESET_INTERVAL_MS);
+}
+
+function stopAutoResetTimer() {
+  if (autoResetTimer) {
+    clearTimeout(autoResetTimer);
+    autoResetTimer = null;
+  }
+}
+
 async function stopAll(msg) {
+  stopAutoResetTimer();
   listener.stop();
   toggleBtn.classList.remove("listening");
   toggleBtn.textContent = "התחל האזנה";
   statusEl.textContent = msg;
   if (window.speechSynthesis) window.speechSynthesis.cancel();
   if (wakeLock) { try { await wakeLock.release(); } catch (_) {} wakeLock = null; }
+}
+
+async function performSystemReset(isAuto = false) {
+  const wasActive = listener.active;
+
+  // 1. עצירה מוחלטת של המיקרופון, ההקלטה וההקראה
+  await stopAll(isAuto ? "מבצע רענון תחזוקה..." : "מאפס מערכות...");
+
+  // 2. איפוס מנוע התרגום ורשימת הקולות
+  resetServices();
+
+  // 3. ניקוי משתנים פנימיים של המאזין
+  listener.paused = false;
+  listener.isSpeaking = false;
+  listener.chunks = [];
+
+  // 4. ניקוי המסך (באיפוס ידני מוחקים הכל; באוטומטי משאירים את המשפט האחרון)
+  if (!isAuto) {
+    enEl.textContent = "—";
+    heEl.textContent = "—";
+  }
+  volumeBar.style.width = "0%";
+
+  // 5. אם המתורגמן היה פעיל לפני האיפוס - מפעיל אותו מחדש נקי
+  if (wasActive) {
+    toggleBtn.classList.add("listening");
+    toggleBtn.textContent = "עצור האזנה";
+    statusEl.textContent = isAuto ? "רוענן אוטומטית • מקשיב לאנגלית..." : "אופס בהצלחה! מקשיב מחדש...";
+    if ("wakeLock" in navigator) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+    }
+    await listener.start();
+    startAutoResetTimer();
+  } else {
+    statusEl.textContent = "המערכת נוקתה ומוכנה";
+  }
 }
 
 toggleBtn.addEventListener("click", async () => {
@@ -90,10 +152,13 @@ toggleBtn.addEventListener("click", async () => {
       try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
     }
     await listener.start();
+    startAutoResetTimer();
   } else {
     await stopAll("נעצר");
   }
 });
+
+resetBtn.addEventListener("click", () => performSystemReset(false));
 
 shareBtn.addEventListener("click", async () => {
   const shareData = { title: "מתרגם קולי: אנגלית לעברית", url: window.location.href };
