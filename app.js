@@ -12,10 +12,19 @@ const shareBtn = document.getElementById("shareBtn");
 const installBtn = document.getElementById("installBtn");
 const installHint = document.getElementById("installHint");
 
+const decSilenceBtn = document.getElementById("decSilenceBtn");
+const incSilenceBtn = document.getElementById("incSilenceBtn");
+const silenceValEl = document.getElementById("silenceVal");
+
 let wakeLock = null;
 let deferredInstallPrompt = null;
 let autoResetTimer = null;
 const AUTO_RESET_INTERVAL_MS = 10 * 60 * 1000; // איפוס שקט כל 10 דקות
+
+const SAVED_SILENCE = parseInt(localStorage.getItem("turji_silence_ms"), 10);
+let currentSilenceMs = (!isNaN(SAVED_SILENCE) && SAVED_SILENCE >= 400 && SAVED_SILENCE <= 4000)
+  ? SAVED_SILENCE
+  : 1400;
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -44,6 +53,7 @@ installBtn.addEventListener("click", async () => {
 });
 
 const listener = new RawAudioListener({
+  silenceDuration: currentSilenceMs,
   onVolume: (pct) => { volumeBar.style.width = pct + "%"; },
   onSpeechStart: () => { statusEl.textContent = "קולט דיבור..."; },
   onError: (msg) => { stopAll("שגיאת מיקרופון: " + msg); },
@@ -73,6 +83,33 @@ const listener = new RawAudioListener({
       }
     }
   }
+});
+
+function updateSilenceUI(announce = false) {
+  const sec = (currentSilenceMs / 1000).toFixed(1);
+  silenceValEl.textContent = `${sec} שניות`;
+  listener.setSilenceDuration(currentSilenceMs);
+  localStorage.setItem("turji_silence_ms", String(currentSilenceMs));
+
+  if (announce && window.speechSynthesis && !listener.paused) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(`${sec} שניות`);
+    u.lang = "he-IL";
+    u.rate = 1.15;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+updateSilenceUI(false);
+
+decSilenceBtn.addEventListener("click", () => {
+  currentSilenceMs = Math.max(400, currentSilenceMs - 200);
+  updateSilenceUI(true);
+});
+
+incSilenceBtn.addEventListener("click", () => {
+  currentSilenceMs = Math.min(4000, currentSilenceMs + 200);
+  updateSilenceUI(true);
 });
 
 function startAutoResetTimer() {

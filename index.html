@@ -13,7 +13,7 @@
   <main>
     <h1>מאנגלית לדיבור בעברית</h1>
     <button id="toggleBtn" type="button">התחל האזנה</button>
-<button id="resetBtn" type="button" class="reset-btn">🔄 איפוס וניקוי מערכת</button>
+    <button id="resetBtn" type="button" class="reset-btn">🔄 איפוס וניקוי מערכת</button>
     <div class="meter-bg">
       <div id="volumeBar"></div>
     </div>
@@ -22,6 +22,15 @@
       <input type="checkbox" id="autoRestart" checked />
       המשך האזנה אוטומטי אחרי כל משפט
     </label>
+
+    <div class="tuning-card" role="group" aria-label="כיוון זמן המתנה בסוף משפט">
+      <div class="tuning-label">המתנה בסוף משפט (טיונינג):</div>
+      <div class="tuning-controls">
+        <button id="decSilenceBtn" type="button" class="tune-btn" aria-label="קצר זמן המתנה ב-0.2 שניות">➖</button>
+        <span id="silenceVal" aria-live="polite">1.4 שניות</span>
+        <button id="incSilenceBtn" type="button" class="tune-btn" aria-label="הארך זמן המתנה ב-0.2 שניות">➕</button>
+      </div>
+    </div>
 
     <div id="status">מוכן</div>
 

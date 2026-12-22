@@ -1,16 +1,13 @@
-
-
 const VOLUME_THRESHOLD = 14;     // מסנן רעשי רקע חלשים של הטלוויזיה
-const SILENCE_DURATION = 1400;   // מחכה 1.4 שניות של שקט כדי לאחד משפטים שלמים
 const MAX_SPEECH_DURATION = 15000;
 
-
 export class RawAudioListener {
-  constructor({ onVolume, onSpeechStart, onAudioReady, onError }) {
+  constructor({ onVolume, onSpeechStart, onAudioReady, onError, silenceDuration = 1400 }) {
     this.onVolume = onVolume;
     this.onSpeechStart = onSpeechStart;
     this.onAudioReady = onAudioReady;
     this.onError = onError;
+    this.silenceDuration = silenceDuration;
 
     this.active = false;
     this.paused = false;
@@ -18,6 +15,10 @@ export class RawAudioListener {
     this.silenceStart = 0;
     this.speechStart = 0;
     this.chunks = [];
+  }
+
+  setSilenceDuration(ms) {
+    this.silenceDuration = Math.max(400, Math.min(4000, ms));
   }
 
   async start() {
@@ -99,7 +100,7 @@ export class RawAudioListener {
           this.isSpeaking = false;
           if (this.recorder.state === "recording") this.recorder.stop();
         }
-      } else if (this.isSpeaking && now - this.silenceStart > SILENCE_DURATION) {
+      } else if (this.isSpeaking && now - this.silenceStart > this.silenceDuration) {
         this.isSpeaking = false;
         if (this.recorder.state === "recording") this.recorder.stop();
       }
