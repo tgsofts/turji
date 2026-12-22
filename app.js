@@ -16,15 +16,26 @@ const decSilenceBtn = document.getElementById("decSilenceBtn");
 const incSilenceBtn = document.getElementById("incSilenceBtn");
 const silenceValEl = document.getElementById("silenceVal");
 
+const decRateBtn = document.getElementById("decRateBtn");
+const incRateBtn = document.getElementById("incRateBtn");
+const rateValEl = document.getElementById("rateVal");
+
 let wakeLock = null;
 let deferredInstallPrompt = null;
 let autoResetTimer = null;
 const AUTO_RESET_INTERVAL_MS = 10 * 60 * 1000; // איפוס שקט כל 10 דקות
 
+// ברירת מחדל מותאמת לסרטים: 1.1 שניות (1100 מ"ש)
 const SAVED_SILENCE = parseInt(localStorage.getItem("turji_silence_ms"), 10);
 let currentSilenceMs = (!isNaN(SAVED_SILENCE) && SAVED_SILENCE >= 400 && SAVED_SILENCE <= 4000)
   ? SAVED_SILENCE
-  : 1400;
+  : 1100;
+
+// ברירת מחדל למהירות הקראה בסרטים: 1.15
+const SAVED_RATE = parseFloat(localStorage.getItem("turji_speech_rate"));
+let currentSpeechRate = (!isNaN(SAVED_RATE) && SAVED_RATE >= 0.8 && SAVED_RATE <= 1.6)
+  ? SAVED_RATE
+  : 1.15;
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -70,7 +81,7 @@ const listener = new RawAudioListener({
         const he = await translateEnToHe(text);
         heEl.textContent = he;
         statusEl.textContent = "מקריא...";
-        await speakHebrew(he);
+        await speakHebrew(he, currentSpeechRate);
       }
     } catch (err) {
       statusEl.textContent = "שגיאה: " + err.message;
@@ -95,12 +106,27 @@ function updateSilenceUI(announce = false) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(`${sec} שניות`);
     u.lang = "he-IL";
-    u.rate = 1.15;
+    u.rate = currentSpeechRate;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function updateRateUI(announce = false) {
+  const formatted = currentSpeechRate.toFixed(2);
+  rateValEl.textContent = `${formatted}x`;
+  localStorage.setItem("turji_speech_rate", String(currentSpeechRate));
+
+  if (announce && window.speechSynthesis && !listener.paused) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(`מהירות ${formatted}`);
+    u.lang = "he-IL";
+    u.rate = currentSpeechRate;
     window.speechSynthesis.speak(u);
   }
 }
 
 updateSilenceUI(false);
+updateRateUI(false);
 
 decSilenceBtn.addEventListener("click", () => {
   currentSilenceMs = Math.max(400, currentSilenceMs - 200);
@@ -110,6 +136,16 @@ decSilenceBtn.addEventListener("click", () => {
 incSilenceBtn.addEventListener("click", () => {
   currentSilenceMs = Math.min(4000, currentSilenceMs + 200);
   updateSilenceUI(true);
+});
+
+decRateBtn.addEventListener("click", () => {
+  currentSpeechRate = Math.max(0.8, Math.round((currentSpeechRate - 0.05) * 100) / 100);
+  updateRateUI(true);
+});
+
+incRateBtn.addEventListener("click", () => {
+  currentSpeechRate = Math.min(1.6, Math.round((currentSpeechRate + 0.05) * 100) / 100);
+  updateRateUI(true);
 });
 
 function startAutoResetTimer() {

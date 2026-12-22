@@ -127,12 +127,14 @@ h1 {
   transform: scale(0.97);
 }
 
-#silenceVal {
+#silenceVal,
+#rateVal {
   font-size: 22px;
   font-weight: 800;
   color: #111827;
   min-width: 110px;
 }
+
 
 #status {
   margin: 12px 0;

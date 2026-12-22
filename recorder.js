@@ -2,7 +2,7 @@ const VOLUME_THRESHOLD = 14;     // מסנן רעשי רקע חלשים של ה�
 const MAX_SPEECH_DURATION = 15000;
 
 export class RawAudioListener {
-  constructor({ onVolume, onSpeechStart, onAudioReady, onError, silenceDuration = 1400 }) {
+  constructor({ onVolume, onSpeechStart, onAudioReady, onError, silenceDuration = 1100 }) {
     this.onVolume = onVolume;
     this.onSpeechStart = onSpeechStart;
     this.onAudioReady = onAudioReady;

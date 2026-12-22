@@ -12,6 +12,11 @@ if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
   window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
 }
 
+// עיבוד מקדים לטקסט לפני הקראה כדי לתקן מילים דו-משמעיות בעברית
+function prepareTextForSpeech(text) {
+  return text.replace(/(^|[\s"'(.,!?-])([ובכלמש]?)(אדוני)(?=$|[\s"').,!?-])/g, "$1$2אֲדוֹנִי");
+}
+
 export async function transcribeWithWhisper(audioBlob, retryCount = 0) {
   const formData = new FormData();
   formData.append("file", audioBlob, "speech.webm");
@@ -52,7 +57,6 @@ export async function transcribeWithWhisper(audioBlob, retryCount = 0) {
   return (data.text || "").trim();
 }
 
-
 export async function translateEnToHe(text) {
   const clipped = text.slice(0, 450);
 
@@ -74,7 +78,7 @@ export async function translateEnToHe(text) {
   return data?.responseData?.translatedText?.trim() || clipped;
 }
 
-export function speakHebrew(text) {
+export function speakHebrew(text, rate = 1.15) {
   return new Promise((resolve) => {
     if (!window.speechSynthesis) return resolve();
 
@@ -89,10 +93,12 @@ export function speakHebrew(text) {
       resolve();
     };
 
+    const speechText = prepareTextForSpeech(text);
+
     const timer = setTimeout(() => {
       try { window.speechSynthesis.cancel(); } catch (_) {}
       finish();
-    }, Math.max(4000, text.length * 140));
+    }, Math.max(4000, speechText.length * 140));
 
     try {
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -102,9 +108,9 @@ export function speakHebrew(text) {
         window.speechSynthesis.resume();
       }
 
-      const utterance = new SpeechSynthesisUtterance(text);
+      const utterance = new SpeechSynthesisUtterance(speechText);
       utterance.lang = "he-IL";
-      utterance.rate = 1.05;
+      utterance.rate = rate;
 
       const heVoice = cachedVoices.find((v) => v.lang.toLowerCase().startsWith("he"));
       if (heVoice) utterance.voice = heVoice;
